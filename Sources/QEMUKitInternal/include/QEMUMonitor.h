@@ -39,6 +39,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)sendKeysRaw:(NSArray<NSNumber *> *)keysRaw holdTime:(NSInteger)holdTime withCompletion:(void (^)(NSError * _Nullable))completion;
 
+/// Turn the wheel: `horizontal` steps left (> 0) or right (< 0), then `vertical` steps
+/// up (> 0) or down (< 0), as button presses (QMP input-send-event). Each step is one
+/// wheel detent; the guest's input device receives them with the pointer's buttons.
+- (void)sendWheelHorizontal:(NSInteger)horizontal vertical:(NSInteger)vertical withCompletion:(void (^ _Nullable)(NSError * _Nullable))completion NS_SWIFT_NAME(sendWheel(horizontal:vertical:completion:));
+
 @end
 
 NS_ASSUME_NONNULL_END

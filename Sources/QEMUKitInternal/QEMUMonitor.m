@@ -503,4 +503,40 @@ qapi_enum_handler_registry qapi_enum_handler_registry_data = {
     });
 }
 
+static void qemukit_append_wheel(InputEventList ***tail, InputButton button, NSInteger count) {
+    for (NSInteger i = 0; i < count * 2; i++) {
+        InputEvent *event = g_malloc0(sizeof(*event));
+        event->type = INPUT_EVENT_KIND_BTN;
+        event->u.btn.data = g_malloc0(sizeof(*event->u.btn.data));
+        event->u.btn.data->button = button;
+        event->u.btn.data->down = (i % 2) == 0;
+        QAPI_LIST_APPEND(*tail, event);
+    }
+}
+
+- (void)sendWheelHorizontal:(NSInteger)horizontal vertical:(NSInteger)vertical withCompletion:(void (^ _Nullable)(NSError * _Nullable))completion {
+    InputEventList *head = NULL, **tail = &head;
+    qemukit_append_wheel(&tail, horizontal > 0 ? INPUT_BUTTON_WHEEL_LEFT : INPUT_BUTTON_WHEEL_RIGHT, labs(horizontal));
+    qemukit_append_wheel(&tail, vertical > 0 ? INPUT_BUTTON_WHEEL_UP : INPUT_BUTTON_WHEEL_DOWN, labs(vertical));
+    if (!head) {
+        if (completion) {
+            completion(nil);
+        }
+        return;
+    }
+    dispatch_async(self.monitorQueue, ^{
+        Error *qerr = NULL;
+        NSError *err;
+        qmp_input_send_event(false, NULL, false, 0, head, &qerr, (__bridge void *)self);
+        if (qerr) {
+            err = [self errorForQerror:qerr];
+            error_free(qerr);
+        }
+        qapi_free_InputEventList(head);
+        if (completion) {
+            completion(err);
+        }
+    });
+}
+
 @end
